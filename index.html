@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PassCheck — Password Strength Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: #F9FAFB;
+  color: #111827;
+  min-height: 100vh;
+}
+
+/* ── Header ── */
+header {
+  padding: 22px 32px;
+  display: flex;
+  align-items: center;
+}
+.logo {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.logo em { font-style: normal; color: #4F46E5; }
+
+/* ── Hero ── */
+.hero {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 60px 24px 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.hero-title {
+  font-size: 38px;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: -1px;
+  line-height: 1.15;
+  margin-bottom: 10px;
+}
+.hero-sub {
+  font-size: 15px;
+  color: #6B7280;
+  text-align: center;
+  margin-bottom: 44px;
+}
+
+/* ── Input ── */
+.input-wrap { width: 100%; position: relative; }
+
+.pw-input {
+  width: 100%;
+  font-family: 'Courier New', monospace;
+  font-size: 20px;
+  padding: 18px 56px 18px 22px;
+  border: 2px solid #E5E7EB;
+  border-radius: 14px;
+  background: #fff;
+  outline: none;
+  color: #111827;
+  letter-spacing: 3px;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+.pw-input::placeholder { letter-spacing: 0; color: #D1D5DB; }
+.pw-input:focus {
+  border-color: #4F46E5;
+  box-shadow: 0 0 0 4px rgba(79,70,229,0.1);
+}
+
+.toggle-vis {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 17px;
+  padding: 6px;
+  border-radius: 8px;
+  line-height: 1;
+  color: #9CA3AF;
+  transition: color 0.15s;
+  user-select: none;
+}
+.toggle-vis:hover { color: #4B5563; }
+
+/* ── Character type pills ── */
+.pills {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  width: 100%;
+}
+.pill {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  padding: 4px 11px;
+  border-radius: 100px;
+  background: #F3F4F6;
+  color: #9CA3AF;
+  transition: background 0.3s, color 0.3s;
+  user-select: none;
+}
+.pill.on { background: #EEF2FF; color: #4F46E5; }
+
+/* ── Strength bar ── */
+.str-bar { display: flex; gap: 5px; width: 100%; margin-top: 20px; }
+.str-seg {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: #E5E7EB;
+  transition: background-color 0.4s ease;
+}
+
+/* ── Strength label row ── */
+.str-row {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 9px;
+  min-height: 22px;
+}
+.str-label { font-size: 13px; font-weight: 600; transition: color 0.3s; }
+.entropy-hint { font-size: 11px; color: #9CA3AF; }
+
+/* ── Comedic phrase ── */
+.phrase {
+  margin-top: 30px;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  color: #6B7280;
+  font-style: italic;
+  text-align: center;
+  max-width: 500px;
+  line-height: 1.55;
+  transition: opacity 0.22s ease;
+}
+
+/* ── Divider ── */
+.divider {
+  max-width: 1040px;
+  margin: 0 auto;
+  border: none;
+  border-top: 1px solid #E5E7EB;
+}
+
+/* ── Computers section ── */
+.computers {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 52px 24px 88px;
+}
+.sec-eyebrow {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #9CA3AF;
+  margin-bottom: 28px;
+}
+
+/* ── Computer grid ── */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 13px;
+}
+.card {
+  background: #fff;
+  border: 1px solid #E5E7EB;
+  border-radius: 14px;
+  padding: 20px 14px 17px;
+  text-align: center;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 24px rgba(0,0,0,0.07);
+}
+.card-icon { font-size: 26px; margin-bottom: 7px; line-height: 1; }
+.card-name { font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 1px; line-height: 1.3; }
+.card-year { font-size: 10px; color: #9CA3AF; margin-bottom: 3px; }
+.card-speed { font-size: 10px; color: #C4C9D4; margin-bottom: 10px; }
+
+.crack-time {
+  font-size: 13px;
+  font-weight: 700;
+  color: #D1D5DB;
+  transition: color 0.3s, opacity 0.2s;
+  line-height: 1.3;
+}
+.crack-time.c-instant  { color: #EF4444; }
+.crack-time.c-vfast    { color: #F97316; }
+.crack-time.c-fast     { color: #EAB308; }
+.crack-time.c-moderate { color: #22C55E; }
+.crack-time.c-slow     { color: #3B82F6; }
+.crack-time.c-vslow    { color: #6366F1; }
+.crack-time.c-forever  { color: #8B5CF6; }
+
+/* ── Footer ── */
+footer {
+  text-align: center;
+  padding: 0 0 40px;
+  font-size: 11px;
+  color: #D1D5DB;
+}
+
+/* ── Responsive ── */
+@media (max-width: 580px) {
+  .hero-title { font-size: 28px; }
+  .pw-input { font-size: 16px; padding: 16px 48px 16px 18px; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+}
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Pass<em>Check</em></div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1 class="hero-title">How strong is your password?</h1>
+    <p class="hero-sub">Type below — see exactly how long it'd take to crack.</p>
+
+    <div class="input-wrap">
+      <input
+        id="pwInput"
+        class="pw-input"
+        type="password"
+        placeholder="Enter a password…"
+        autocomplete="new-password"
+        spellcheck="false"
+      >
+      <button class="toggle-vis" id="toggleBtn" title="Show / hide">👁</button>
+    </div>
+
+    <div class="pills">
+      <span class="pill" id="p-lower">abc</span>
+      <span class="pill" id="p-upper">ABC</span>
+      <span class="pill" id="p-num">123</span>
+      <span class="pill" id="p-sym">!@#</span>
+    </div>
+
+    <div class="str-bar">
+      <div class="str-seg" id="s1"></div>
+      <div class="str-seg" id="s2"></div>
+      <div class="str-seg" id="s3"></div>
+      <div class="str-seg" id="s4"></div>
+      <div class="str-seg" id="s5"></div>
+    </div>
+
+    <div class="str-row">
+      <span class="str-label" id="strLabel"></span>
+      <span class="entropy-hint" id="entropyHint"></span>
+    </div>
+
+    <div class="phrase" id="phrase"></div>
+  </section>
+
+  <hr class="divider">
+
+  <section class="computers">
+    <p class="sec-eyebrow">Time to crack on…</p>
+    <div class="grid" id="grid"></div>
+  </section>
+</main>
+
+<footer>All calculations assume MD5 hashing — real-world times vary by algorithm.</footer>
+
+<script>
+'use strict';
+
+// ── Computer list (slowest → fastest) ───────────────────────────────────────
+const COMPUTERS = [
+  {
+    id: 'agc',      icon: '🚀',
+    name: 'Apollo Guidance Computer',
+    year: '1969',
+    hps: 50,
+    note: 'Took us to the Moon'
+  },
+  {
+    id: 'c64',      icon: '🕹️',
+    name: 'Commodore 64',
+    year: '1982',
+    hps: 5_000,
+    note: 'Best-selling home computer'
+  },
+  {
+    id: 'iphone1',  icon: '📱',
+    name: 'Original iPhone',
+    year: '2007',
+    hps: 3_000_000,
+    note: 'Steve Jobs\' "magical device"'
+  },
+  {
+    id: 'rpizero',  icon: '🍓',
+    name: 'Raspberry Pi Zero',
+    year: '2015',
+    hps: 30_000_000,
+    note: '$5 credit-card computer'
+  },
+  {
+    id: 'laptop',   icon: '💻',
+    name: 'Modern Laptop',
+    year: '2024',
+    hps: 2_000_000_000,
+    note: 'Your everyday machine'
+  },
+  {
+    id: 'gaming',   icon: '🎮',
+    name: 'Gaming PC',
+    year: '2024',
+    hps: 10_000_000_000,
+    note: 'High-end CPU, RGB obligatory'
+  },
+  {
+    id: 'server',   icon: '🏢',
+    name: 'Enterprise Server',
+    year: '2024',
+    hps: 30_000_000_000,
+    note: 'Lives in a cold, humming room'
+  },
+  {
+    id: 'rtx4090',  icon: '⚡',
+    name: 'NVIDIA RTX 4090',
+    year: '2023',
+    hps: 164_000_000_000,
+    note: 'GPU brute-force cracking'
+  },
+  {
+    id: 'h100',     icon: '🧠',
+    name: 'NVIDIA H100',
+    year: '2023',
+    hps: 350_000_000_000,
+    note: 'Datacenter AI GPU'
+  },
+  {
+    id: 'dgx',      icon: '🤖',
+    name: 'NVIDIA DGX H100',
+    year: '2023',
+    hps: 2_800_000_000_000,
+    note: '8 × H100 in one box'
+  },
+  {
+    id: 'frontier', icon: '🌐',
+    name: 'Frontier Supercomputer',
+    year: '2022',
+    hps: 470_000_000_000_000,
+    note: "World's fastest computer"
+  },
+  {
+    id: 'nsa',      icon: '🔭',
+    name: 'NSA (estimated)',
+    year: '????',
+    hps: 20_000_000_000_000_000,
+    note: '¯\\_(ツ)_/¯'
+  },
+];
+
+// ── Strength tiers ───────────────────────────────────────────────────────────
+const TIERS = [
+  { bits: 0,   label: '',            color: '#E5E7EB', segs: 0 },
+  { bits: 1,   label: 'Abysmal',     color: '#EF4444', segs: 1 },
+  { bits: 25,  label: 'Weak',        color: '#F97316', segs: 2 },
+  { bits: 40,  label: 'Fair',        color: '#EAB308', segs: 3 },
+  { bits: 60,  label: 'Good',        color: '#22C55E', segs: 4 },
+  { bits: 80,  label: 'Strong',      color: '#3B82F6', segs: 5 },
+  { bits: 100, label: 'Very Strong', color: '#6366F1', segs: 5 },
+  { bits: 128, label: 'Overkill',    color: '#8B5CF6', segs: 5 },
+];
+
+// ── Comedic phrases (triggered by entropy bits) ───────────────────────────────
+const PHRASES = [
+  { bits: 1,   text: 'Might as well write this on a sticky note and slap it on your screen.' },
+  { bits: 18,  text: 'A toddler mashing a keyboard could crack this.' },
+  { bits: 28,  text: 'Your password and a goldfish have the same attention span.' },
+  { bits: 38,  text: 'Your IT department saw this and quietly updated their résumé.' },
+  { bits: 48,  text: 'Getting warmer. Your cat still figured it out, though.' },
+  { bits: 58,  text: "Your ex would need at least 10 minutes. Progress." },
+  { bits: 68,  text: "A hacker sees this and decides it's not worth missing lunch." },
+  { bits: 80,  text: "Your ex hired a professional. Still failed. Beautiful." },
+  { bits: 96,  text: "The NSA added you to their 'Not Today' list." },
+  { bits: 115, text: "Foreign governments are now negotiating with you directly." },
+  { bits: 128, text: "The heat death of the universe says 'after you.'" },
+];
+
+// ── Format hash/sec for display ───────────────────────────────────────────────
+function fmtHps(n) {
+  if (n >= 1e15) return `${(n / 1e15).toFixed(0)}P H/s`;
+  if (n >= 1e12) return `${(n / 1e12).toFixed(1)}T H/s`;
+  if (n >= 1e9)  return `${(n / 1e9).toFixed(0)}B H/s`;
+  if (n >= 1e6)  return `${(n / 1e6).toFixed(0)}M H/s`;
+  if (n >= 1e3)  return `${(n / 1e3).toFixed(0)}K H/s`;
+  return `${n} H/s`;
+}
+
+// ── Charset size from password ────────────────────────────────────────────────
+function charsetSize(pw) {
+  let cs = 0;
+  if (/[a-z]/.test(pw)) cs += 26;
+  if (/[A-Z]/.test(pw)) cs += 26;
+  if (/[0-9]/.test(pw)) cs += 10;
+  if (/[^a-zA-Z0-9]/.test(pw)) cs += 32;
+  return cs;
+}
+
+// ── Entropy (bits) ────────────────────────────────────────────────────────────
+function entropy(pw) {
+  if (!pw.length) return 0;
+  const cs = charsetSize(pw);
+  return pw.length * Math.log2(cs);
+}
+
+// ── Log10-based crack time, avoids overflow ────────────────────────────────────
+// Returns { text, cls } or null if pw is empty
+function crackResult(pw, hps) {
+  if (!pw.length) return null;
+  const cs = charsetSize(pw);
+  // logSec = log10(cs^len / (2 * hps))
+  const logSec = pw.length * Math.log10(cs) - Math.log10(2 * hps);
+  if (logSec <= 0) return { text: 'Instantly', cls: 'c-instant' };
+
+  const LOG = {
+    min: Math.log10(60),
+    hr:  Math.log10(3600),
+    day: Math.log10(86400),
+    yr:  Math.log10(365.25 * 86400), // ≈ 7.499
+  };
+
+  // Color class
+  let cls;
+  if      (logSec < LOG.hr)        cls = 'c-vfast';
+  else if (logSec < LOG.day)       cls = 'c-fast';
+  else if (logSec < LOG.yr + 2)    cls = 'c-moderate';
+  else if (logSec < LOG.yr + 6)    cls = 'c-slow';
+  else if (logSec < LOG.yr + 10)   cls = 'c-vslow';
+  else                             cls = 'c-forever';
+
+  // Human-readable time
+  const p2 = (n, unit) => {
+    const r = parseFloat(n.toPrecision(2));
+    return `${r.toLocaleString()} ${unit}${r === 1 ? '' : 's'}`;
+  };
+
+  const yrs = logSec - LOG.yr;
+  let text;
+  if      (yrs >= 15)  text = 'Longer than the universe';
+  else if (yrs >= 12)  text = p2(Math.pow(10, yrs - 12), 'trillion year');
+  else if (yrs >= 9)   text = p2(Math.pow(10, yrs - 9),  'billion year');
+  else if (yrs >= 6)   text = p2(Math.pow(10, yrs - 6),  'million year');
+  else if (yrs >= 3)   text = p2(Math.pow(10, yrs - 3),  'thousand year');
+  else if (yrs >= 0)   text = p2(Math.pow(10, yrs),       'year');
+  else {
+    const days = logSec - LOG.day;
+    if      (days >= 0)  text = p2(Math.pow(10, days),       'day');
+    else {
+      const hrs = logSec - LOG.hr;
+      if    (hrs >= 0)   text = p2(Math.pow(10, hrs),        'hour');
+      else {
+        const mins = logSec - LOG.min;
+        if  (mins >= 0)  text = p2(Math.pow(10, mins),       'minute');
+        else             text = p2(Math.pow(10, logSec),     'second');
+      }
+    }
+  }
+
+  return { text, cls };
+}
+
+// ── Build grid ────────────────────────────────────────────────────────────────
+function buildGrid() {
+  document.getElementById('grid').innerHTML = COMPUTERS.map(c => `
+    <div class="card">
+      <div class="card-icon">${c.icon}</div>
+      <div class="card-name">${c.name}</div>
+      <div class="card-year">${c.year}</div>
+      <div class="card-speed">${fmtHps(c.hps)}</div>
+      <div class="crack-time" id="t-${c.id}">—</div>
+    </div>
+  `).join('');
+}
+
+// ── Main update ────────────────────────────────────────────────────────────────
+let activePhrase = '';
+let phraseTimer = null;
+
+function update() {
+  const pw = document.getElementById('pwInput').value;
+  const bits = entropy(pw);
+
+  // Pills
+  document.getElementById('p-lower').classList.toggle('on', /[a-z]/.test(pw));
+  document.getElementById('p-upper').classList.toggle('on', /[A-Z]/.test(pw));
+  document.getElementById('p-num').classList.toggle('on',   /[0-9]/.test(pw));
+  document.getElementById('p-sym').classList.toggle('on',   /[^a-zA-Z0-9]/.test(pw));
+
+  // Tier
+  let tier = TIERS[0];
+  for (const t of TIERS) if (bits >= t.bits) tier = t;
+
+  // Segments
+  for (let i = 1; i <= 5; i++) {
+    document.getElementById(`s${i}`).style.backgroundColor =
+      i <= tier.segs ? tier.color : '#E5E7EB';
+  }
+
+  // Strength label
+  const lbl = document.getElementById('strLabel');
+  lbl.textContent = tier.label;
+  lbl.style.color = tier.color;
+
+  // Entropy hint
+  document.getElementById('entropyHint').textContent =
+    pw.length ? `${Math.round(bits)} bits of entropy` : '';
+
+  // Comedic phrase — fade on change
+  const phraseEl = document.getElementById('phrase');
+  if (!pw.length) {
+    phraseEl.textContent = '';
+    activePhrase = '';
+  } else {
+    let best = PHRASES[0];
+    for (const p of PHRASES) if (bits >= p.bits) best = p;
+    if (best.text !== activePhrase) {
+      activePhrase = best.text;
+      phraseEl.style.opacity = '0';
+      clearTimeout(phraseTimer);
+      phraseTimer = setTimeout(() => {
+        phraseEl.textContent = `"${best.text}"`;
+        phraseEl.style.opacity = '1';
+      }, 200);
+    }
+  }
+
+  // Crack times
+  COMPUTERS.forEach(c => {
+    const el = document.getElementById(`t-${c.id}`);
+    const result = crackResult(pw, c.hps);
+    if (!result) {
+      el.textContent = '—';
+      el.className = 'crack-time';
+    } else {
+      el.textContent = result.text;
+      el.className = `crack-time ${result.cls}`;
+    }
+  });
+}
+
+// ── Toggle visibility ─────────────────────────────────────────────────────────
+document.getElementById('toggleBtn').addEventListener('click', () => {
+  const inp = document.getElementById('pwInput');
+  const btn = document.getElementById('toggleBtn');
+  if (inp.type === 'password') {
+    inp.type = 'text';
+    btn.textContent = '🙈';
+  } else {
+    inp.type = 'password';
+    btn.textContent = '👁';
+  }
+});
+
+document.getElementById('pwInput').addEventListener('input', update);
+
+buildGrid();
+update();
+</script>
+</body>
+</html>
